@@ -402,6 +402,75 @@ OllamaChat.MaxConversationHistory = 5
 #     Default:     10
 OllamaChat.ConversationHistorySaveInterval = 10
 
+# --------------------------------------------
+# NPC DIALOGUE CONFIG
+# --------------------------------------------
+# OllamaChat.NpcDialogue.Enable
+#     Description: Enable NPC dialogue feature triggered by prefix.
+#     Default: 0 (false)
+OllamaChat.NpcDialogue.Enable = 0
+
+# OllamaChat.NpcDialogue.TargetedSay
+#     Description: Allow normal /say to a selected NPC to trigger NPC dialogue.
+#                  Requires a valid NPC target and only applies to CHAT_MSG_SAY.
+#     Default: 1 (true)
+OllamaChat.NpcDialogue.TargetedSay = 1
+
+# OllamaChat.NpcDialogue.TriggerPrefix
+#     Description: Prefix players must start their Say message with to trigger NPC dialogue.
+#     Default: npc:
+OllamaChat.NpcDialogue.TriggerPrefix = npc:
+
+# OllamaChat.NpcDialogue.FriendlyOnly
+#     Description: Only allow friendly NPCs to reply.
+#     Default: 1 (true)
+OllamaChat.NpcDialogue.FriendlyOnly = 1
+
+# OllamaChat.NpcDialogue.MaxDistance
+#     Description: Max distance (yards) for player and NPC to be considered in range.
+#     Default: 30.0
+OllamaChat.NpcDialogue.MaxDistance = 30.0
+
+# OllamaChat.NpcDialogue.CooldownSeconds
+#     Description: Cooldown per player per NPC between queries.
+#     Default: 10
+OllamaChat.NpcDialogue.CooldownSeconds = 10
+
+# OllamaChat.NpcDialogue.TimeoutSeconds
+#     Description: How long to wait for LLM response before giving up (seconds).
+#     Default: 10
+OllamaChat.NpcDialogue.TimeoutSeconds = 10
+
+# OllamaChat.NpcDialogue.MaxInputCharacters
+#     Description: Max characters taken from player input when forming prompt.
+#     Default: 400
+OllamaChat.NpcDialogue.MaxInputCharacters = 400
+
+# OllamaChat.NpcDialogue.MaxResponseCharacters
+#     Description: Max characters allowed in NPC response.
+#     Default: 250
+OllamaChat.NpcDialogue.MaxResponseCharacters = 250
+
+# OllamaChat.NpcDialogue.MemoryTurns
+#     Description: Number of previous turns to keep in memory per player-NPC pair.
+#     Default: 3
+OllamaChat.NpcDialogue.MemoryTurns = 3
+
+# OllamaChat.NpcDialogue.Language
+#     Description: Language code to send to LLM (optional).
+#     Default: en
+OllamaChat.NpcDialogue.Language = en
+
+# OllamaChat.NpcDialogue.BlacklistEntries
+#     Description: Comma-separated creature entry IDs to never reply.
+#     Default: (empty)
+OllamaChat.NpcDialogue.BlacklistEntries =
+
+# OllamaChat.NpcDialogue.ShowThinkingMessage
+#     Description: Show a short ephemeral feedback (area trigger) while LLM is thinking.
+#     Default: 0
+OllamaChat.NpcDialogue.ShowThinkingMessage = 0
+
 # OllamaChat.EnableChatBotSnapshotTemplate
 #     Description: Enable or disable additional awareness context for each bot.
 #                  When enabled (1), the bot will include a snapshot of its current status and surroundings in the chat prompt.

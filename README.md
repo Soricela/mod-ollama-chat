@@ -27,21 +27,16 @@
 
 ## Features
 
-- **Ollama LLM Integration:**  
   Bots generate chat responses by querying an external Ollama API endpoint. This enables natural and contextually appropriate in-game dialogue.
 
-- **Player Bot Personalities:**  
   When enabled, each bot is assigned a personality type (e.g., Gamer, Roleplayer, Trickster) that modifies its chat style. Personalities influence prompt generation and result in varied, immersive responses.
 
-- **Context-Aware Prompt Generation:**  
   The module gathers extensive context about both the bot and the interacting player—including class, race, role, faction, guild, and more—to generate prompts for the LLM. A comprehensive WoW cheat sheet is appended to every prompt to ensure the LLM replies with accurate lore, terminology, and in-character language spanning Vanilla WoW, The Burning Crusade, and Wrath of the Lich King.
 
 - **Random Chatter:**  
-  Bots can periodically initiate random, environment-based chat when a real player is nearby. This feature adds an extra layer of immersion to the game world.
 
-- **Chat Memory (Conversation History):**  
   Bots now have configurable short-term chat memory. Recent conversations between each player and bot are stored and included as context in every LLM prompt, giving responses better context and continuity.
-
+Want to create your own pack or download packs made by the community?
   Bots now recall your recent interactions—responses will reflect the last several lines of chat with each player.
 
 - **Blacklist for Playerbot Commands:**  
@@ -295,6 +290,31 @@ Visit the [Personality Packs Discussion Board](https://github.com/DustinHendrick
 ## Debugging
 
 For detailed logs of bot responses, prompt generation, and LLM interactions, enable debug mode via your server logs or module-specific settings.
+
+## Diálogo NPC (español)
+
+- Uso: escribe en chat `npc: <mensaje>` para hablar con un NPC amistoso cercano.
+- Claves de configuración principales (en `mod_ollama_chat.conf`):
+   - `OllamaChat.NpcDialogue.Enable` (0/1)
+   - `OllamaChat.NpcDialogue.TargetedSay` (0/1) — habilita el uso de `/say` normal cuando un NPC válido está seleccionado.
+   - `OllamaChat.NpcDialogue.TriggerPrefix` (por defecto: `npc:`)
+   - `OllamaChat.NpcDialogue.FriendlyOnly` (1 = solo NPCs amistosos)
+   - `OllamaChat.NpcDialogue.MaxDistance` (distancia máxima en unidades)
+   - `OllamaChat.NpcDialogue.CooldownSeconds` (cooldown por jugador)
+   - `OllamaChat.NpcDialogue.TimeoutSeconds` (timeout para la petición Ollama)
+   - `OllamaChat.NpcDialogue.MaxInputCharacters` / `MaxResponseCharacters`
+   - `OllamaChat.NpcDialogue.MemoryTurns` (nº de turnos recordados por pareja jugador/NPC)
+   - `OllamaChat.NpcDialogue.BlacklistEntries` (IDs de criaturas excluidas)
+   - `OllamaChat.NpcDialogue.ShowThinkingMessage` (mostrar "pensando" mientras responde)
+   - `OllamaChat.NpcDialogue.MaxQueueSize` (tamaño máximo de cola en memoria)
+
+- Comportamiento importante:
+   - Solo una petición pendiente por jugador; nuevas solicitudes se rechazan hasta completar/expirar.
+   - Timeouts y errores limpian el estado pendiente y aplican el cooldown.
+   - Las llamadas a Ollama se ejecutan en hilos asíncronos, pero toda interacción con el mundo (Player/Creature) se realiza en el hilo principal (seguridad de hilos).
+   - No modifiques `OllamaChat.Url` ni `OllamaChat.Model` si quieres mantener tu instancia y modelo actuales.
+
+Ejemplo rápido: `decir npc: Hola, ¿qué haces por aquí?` — el NPC responderá en personaje según la configuración.
 
 
 

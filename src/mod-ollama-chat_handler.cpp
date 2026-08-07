@@ -26,6 +26,7 @@
 #include "DatabaseEnv.h"
 #include "mod-ollama-chat_handler.h"
 #include "mod-ollama-chat_api.h"
+#include "mod-ollama-chat_npc.h"
 #include "mod-ollama-chat_personality.h"
 #include "mod-ollama-chat_config.h"
 #include "mod-ollama-chat-utilities.h"
@@ -176,6 +177,9 @@ bool PlayerBotChatHandler::OnPlayerCanUseChat(Player* player, uint32_t type, uin
     if (!g_Enable)
         return true;
 
+    if (HandleNpcDialogueChat(player, type, msg))
+        return false;
+
     ChatChannelSourceLocal sourceLocal = GetChannelSourceLocal(type);
     ProcessChat(player, type, lang, msg, sourceLocal, nullptr, nullptr);
     return true;
@@ -185,6 +189,9 @@ bool PlayerBotChatHandler::OnPlayerCanUseChat(Player* player, uint32_t type, uin
 {
     if (!g_Enable)
         return true;
+
+    if (HandleNpcDialogueChat(player, type, msg))
+        return false;
 
     ChatChannelSourceLocal sourceLocal = GetChannelSourceLocal(type);
     ProcessChat(player, type, lang, msg, sourceLocal, nullptr, nullptr);
@@ -196,6 +203,9 @@ bool PlayerBotChatHandler::OnPlayerCanUseChat(Player* player, uint32_t type, uin
     if (!g_Enable)
         return true;
 
+    if (HandleNpcDialogueChat(player, type, msg))
+        return false;
+
     ChatChannelSourceLocal sourceLocal = GetChannelSourceLocal(type);
     ProcessChat(player, type, lang, msg, sourceLocal, nullptr, nullptr);
     return true;
@@ -205,6 +215,9 @@ bool PlayerBotChatHandler::OnPlayerCanUseChat(Player* player, uint32_t type, uin
 {
     if (!g_Enable)
         return true;
+
+    if (HandleNpcDialogueChat(player, type, msg))
+        return false;
 
     ChatChannelSourceLocal sourceLocal = GetChannelSourceLocal(type);
     ProcessChat(player, type, lang, msg, sourceLocal, channel, nullptr);
@@ -216,6 +229,9 @@ bool PlayerBotChatHandler::OnPlayerCanUseChat(Player* player, uint32_t type, uin
     // Only process if our module is enabled
     if (!g_Enable)
         return true;
+
+    if (HandleNpcDialogueChat(player, type, msg))
+        return false;
 
     if (type == CHAT_MSG_WHISPER)
     {

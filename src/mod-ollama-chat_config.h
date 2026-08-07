@@ -277,6 +277,24 @@ extern bool g_DisableForParty;
 extern bool g_EnableTypingSimulation;
 extern uint32_t g_TypingSimulationBaseDelay;      // Base delay in milliseconds
 extern uint32_t g_TypingSimulationDelayPerChar;   // Delay per character in milliseconds
+// --------------------------------------------
+// NPC Dialogue Configuration
+// --------------------------------------------
+extern bool   g_NpcDialogue_Enable;
+extern bool   g_NpcDialogue_TargetedSay;
+extern std::string g_NpcDialogue_TriggerPrefix;
+extern bool   g_NpcDialogue_FriendlyOnly;
+extern float  g_NpcDialogue_MaxDistance;
+extern uint32_t g_NpcDialogue_CooldownSeconds;
+extern uint32_t g_NpcDialogue_TimeoutSeconds;
+extern uint32_t g_NpcDialogue_MaxInputCharacters;
+extern uint32_t g_NpcDialogue_MaxResponseCharacters;
+extern uint32_t g_NpcDialogue_MemoryTurns;
+extern std::string g_NpcDialogue_Language;
+extern std::string g_NpcDialogue_BlacklistEntries;
+extern bool   g_NpcDialogue_ShowThinkingMessage;
+extern uint32_t g_NpcDialogue_MaxQueueSize;
+extern std::unordered_set<uint32_t> g_NpcDialogue_BlacklistSet;
 
 // --------------------------------------------
 // Loader Functions
@@ -293,8 +311,30 @@ class OllamaChatConfigWorldScript : public WorldScript
 {
 public:
     OllamaChatConfigWorldScript();
+    void OnUpdate(uint32 diff) override;
     void OnStartup() override;
     void OnShutdown() override;
 };
+
+// Main-thread NPC response queue API (enqueue from worker threads, processed in OnUpdate)
+struct NpcResponseItem
+{
+    uint64_t playerGuidRaw{0};
+    uint64_t creatureGuidRaw{0};
+    std::string response;
+    bool success{true};
+    bool notifyPlayer{false};
+    std::string notifyMessage;
+};
+
+void EnqueueNpcResponse(uint64_t playerGuidRaw, uint64_t creatureGuidRaw, std::string&& response);
+void EnqueueNpcResponseComplete(uint64_t playerGuidRaw, uint64_t creatureGuidRaw, std::string&& response, bool success, bool notifyPlayer = false, std::string notifyMessage = "");
+
+// Pending request helpers
+bool NpcTryReservePending(uint64_t playerGuidRaw, uint64_t creatureGuidRaw);
+void NpcClearPending(uint64_t playerGuidRaw);
+
+// Return remaining cooldown seconds (0 == not on cooldown)
+uint32_t NpcGetRemainingCooldown(uint64_t playerGuidRaw);
 
 #endif // MOD_OLLAMA_CHAT_CONFIG_H

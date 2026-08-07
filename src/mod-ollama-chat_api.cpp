@@ -132,6 +132,16 @@ std::string QueryOllamaAPI(const std::string& prompt)
         requestData["hidethinking"] = true;
     }
 
+    // WOWMINA: always send Ollama think explicitly
+    requestData["think"] = g_ThinkModeEnableForModule;
+    if (g_DebugEnabled)
+    {
+        LOG_INFO(
+            "server.loading",
+            "[Ollama Chat] API request think explicitly set to {}.",
+            g_ThinkModeEnableForModule ? "true" : "false");
+    }
+
     std::string requestDataStr = requestData.dump();
 
     // Make HTTP POST request using our custom client

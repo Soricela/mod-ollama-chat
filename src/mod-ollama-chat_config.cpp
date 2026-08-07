@@ -7,6 +7,9 @@
 #include <fmt/core.h>
 #include <sstream>
 #include <fstream>
+#include "ObjectAccessor.h"
+#include "Creature.h"
+#include "Player.h"
 
 
 // --------------------------------------------
@@ -278,6 +281,25 @@ bool g_EnableTypingSimulation = false;
 uint32_t g_TypingSimulationBaseDelay = 1000;     // 1000ms base delay
 uint32_t g_TypingSimulationDelayPerChar = 250;   // 250ms per character (4 chars/sec)
 
+// --------------------------------------------
+// NPC Dialogue Configuration
+// --------------------------------------------
+bool   g_NpcDialogue_Enable = false;
+bool   g_NpcDialogue_TargetedSay = false;
+std::string g_NpcDialogue_TriggerPrefix = "npc:";
+bool   g_NpcDialogue_FriendlyOnly = true;
+float  g_NpcDialogue_MaxDistance = 30.0f;
+uint32_t g_NpcDialogue_CooldownSeconds = 10;
+uint32_t g_NpcDialogue_TimeoutSeconds = 10;
+uint32_t g_NpcDialogue_MaxInputCharacters = 400;
+uint32_t g_NpcDialogue_MaxResponseCharacters = 250;
+uint32_t g_NpcDialogue_MemoryTurns = 3;
+std::string g_NpcDialogue_Language = "en";
+std::string g_NpcDialogue_BlacklistEntries = "";
+bool   g_NpcDialogue_ShowThinkingMessage = false;
+uint32_t g_NpcDialogue_MaxQueueSize = 100;
+std::unordered_set<uint32_t> g_NpcDialogue_BlacklistSet;
+
 
 static std::vector<std::string> SplitString(const std::string& str, char delim)
 {
@@ -493,6 +515,39 @@ void LoadOllamaChatConfig()
     g_RAGPromptTemplate               = sConfigMgr->GetOption<std::string>("OllamaChat.RAGPromptTemplate", "RELEVANT INFORMATION:\n{rag_info}\nUse this information to provide accurate and detailed responses when applicable.");
 
     g_ThinkModeEnableForModule        = sConfigMgr->GetOption<bool>("OllamaChat.ThinkModeEnableForModule", false);
+
+    // NPC Dialogue config
+    g_NpcDialogue_Enable = sConfigMgr->GetOption<bool>("OllamaChat.NpcDialogue.Enable", false);
+    g_NpcDialogue_TriggerPrefix = sConfigMgr->GetOption<std::string>("OllamaChat.NpcDialogue.TriggerPrefix", "npc:");
+    g_NpcDialogue_TargetedSay = sConfigMgr->GetOption<bool>("OllamaChat.NpcDialogue.TargetedSay", true);
+    g_NpcDialogue_FriendlyOnly = sConfigMgr->GetOption<bool>("OllamaChat.NpcDialogue.FriendlyOnly", true);
+    g_NpcDialogue_MaxDistance = sConfigMgr->GetOption<float>("OllamaChat.NpcDialogue.MaxDistance", 30.0f);
+    g_NpcDialogue_CooldownSeconds = sConfigMgr->GetOption<uint32_t>("OllamaChat.NpcDialogue.CooldownSeconds", 10);
+    g_NpcDialogue_TimeoutSeconds = sConfigMgr->GetOption<uint32_t>("OllamaChat.NpcDialogue.TimeoutSeconds", 10);
+    g_NpcDialogue_MaxInputCharacters = sConfigMgr->GetOption<uint32_t>("OllamaChat.NpcDialogue.MaxInputCharacters", 400);
+    g_NpcDialogue_MaxResponseCharacters = sConfigMgr->GetOption<uint32_t>("OllamaChat.NpcDialogue.MaxResponseCharacters", 250);
+    g_NpcDialogue_MemoryTurns = sConfigMgr->GetOption<uint32_t>("OllamaChat.NpcDialogue.MemoryTurns", 3);
+    g_NpcDialogue_Language = sConfigMgr->GetOption<std::string>("OllamaChat.NpcDialogue.Language", "en");
+    g_NpcDialogue_BlacklistEntries = sConfigMgr->GetOption<std::string>("OllamaChat.NpcDialogue.BlacklistEntries", "");
+    g_NpcDialogue_ShowThinkingMessage = sConfigMgr->GetOption<bool>("OllamaChat.NpcDialogue.ShowThinkingMessage", false);
+
+    // Parse blacklist entries (comma-separated list of numeric creature entry IDs)
+    g_NpcDialogue_BlacklistSet.clear();
+    if (!g_NpcDialogue_BlacklistEntries.empty()) {
+        std::stringstream ss(g_NpcDialogue_BlacklistEntries);
+        std::string token;
+        while (std::getline(ss, token, ',')) {
+            // trim
+            size_t start = token.find_first_not_of(" \t\r\n");
+            size_t end = token.find_last_not_of(" \t\r\n");
+            if (start == std::string::npos || end == std::string::npos) continue;
+            std::string val = token.substr(start, end - start + 1);
+            try {
+                uint32_t id = static_cast<uint32_t>(std::stoul(val));
+                g_NpcDialogue_BlacklistSet.insert(id);
+            } catch (...) { }
+        }
+    }
 
     // Typing Simulation
     g_EnableTypingSimulation          = sConfigMgr->GetOption<bool>("OllamaChat.EnableTypingSimulation", false);
@@ -742,5 +797,165 @@ void OllamaChatConfigWorldScript::OnShutdown()
         delete g_RAGSystem;
         g_RAGSystem = nullptr;
         LOG_INFO("server.loading", "[Ollama Chat] RAG system cleaned up");
+    }
+}
+
+// Main-thread NPC response queue implementation
+static std::mutex s_NpcResponseQueueMutex;
+static std::deque<NpcResponseItem> s_NpcResponseQueue;
+
+// Pending request tracking (per-player)
+static std::mutex s_NpcPendingMutex;
+static std::unordered_map<uint64_t, uint64_t> s_NpcPendingRequest; // playerGuidRaw -> creatureGuidRaw
+static std::unordered_map<uint64_t, time_t> s_NpcLastRequestTime; // playerGuidRaw -> last request epoch
+
+bool NpcTryReservePending(uint64_t playerGuidRaw, uint64_t creatureGuidRaw)
+{
+    std::lock_guard<std::mutex> lk(s_NpcPendingMutex);
+    // If already pending, fail
+    if (s_NpcPendingRequest.find(playerGuidRaw) != s_NpcPendingRequest.end())
+        return false;
+    s_NpcPendingRequest[playerGuidRaw] = creatureGuidRaw;
+    return true;
+}
+
+void NpcClearPending(uint64_t playerGuidRaw)
+{
+    std::lock_guard<std::mutex> lk(s_NpcPendingMutex);
+    s_NpcPendingRequest.erase(playerGuidRaw);
+}
+
+uint32_t NpcGetRemainingCooldown(uint64_t playerGuidRaw)
+{
+    std::lock_guard<std::mutex> lk(s_NpcPendingMutex);
+    auto it = s_NpcLastRequestTime.find(playerGuidRaw);
+    if (it == s_NpcLastRequestTime.end()) return 0;
+    uint64_t last = it->second;
+    uint64_t nowt = static_cast<uint64_t>(time(nullptr));
+    if (nowt <= last) return 0;
+    uint64_t diff = nowt - last;
+    if (diff >= g_NpcDialogue_CooldownSeconds) return 0;
+    return static_cast<uint32_t>(g_NpcDialogue_CooldownSeconds - diff);
+}
+
+void EnqueueNpcResponse(uint64_t playerGuidRaw, uint64_t creatureGuidRaw, std::string&& response)
+{
+    std::lock_guard<std::mutex> lk(s_NpcResponseQueueMutex);
+    if (g_NpcDialogue_MaxQueueSize > 0 && s_NpcResponseQueue.size() >= g_NpcDialogue_MaxQueueSize)
+    {
+        LOG_WARN("server.loading", "[Ollama Chat] NPC response queue full (size >= {}), dropping response.", g_NpcDialogue_MaxQueueSize);
+        return;
+    }
+    NpcResponseItem it;
+    it.playerGuidRaw = playerGuidRaw;
+    it.creatureGuidRaw = creatureGuidRaw;
+    it.response = std::move(response);
+    it.success = true;
+    it.notifyPlayer = false;
+    s_NpcResponseQueue.push_back(std::move(it));
+}
+
+void EnqueueNpcResponseComplete(uint64_t playerGuidRaw, uint64_t creatureGuidRaw, std::string&& response, bool success, bool notifyPlayer /*=false*/, std::string notifyMessage /*=""*/)
+{
+    std::lock_guard<std::mutex> lk(s_NpcResponseQueueMutex);
+    if (g_NpcDialogue_MaxQueueSize > 0 && s_NpcResponseQueue.size() >= g_NpcDialogue_MaxQueueSize)
+    {
+        LOG_WARN("server.loading", "[Ollama Chat] NPC response queue full (size >= {}), dropping completion for player {}.", g_NpcDialogue_MaxQueueSize, playerGuidRaw);
+        // If dropping, also clear pending state so player can try again
+        std::lock_guard<std::mutex> plk(s_NpcPendingMutex);
+        s_NpcPendingRequest.erase(playerGuidRaw);
+        return;
+    }
+    NpcResponseItem it;
+    it.playerGuidRaw = playerGuidRaw;
+    it.creatureGuidRaw = creatureGuidRaw;
+    it.response = std::move(response);
+    it.success = success;
+    it.notifyPlayer = notifyPlayer;
+    it.notifyMessage = std::move(notifyMessage);
+    s_NpcResponseQueue.push_back(std::move(it));
+}
+
+void OllamaChatConfigWorldScript::OnUpdate(uint32 diff)
+{
+    (void)diff;
+    std::deque<NpcResponseItem> work;
+    {
+        std::lock_guard<std::mutex> lk(s_NpcResponseQueueMutex);
+        if (s_NpcResponseQueue.empty())
+            return;
+        work.swap(s_NpcResponseQueue);
+    }
+
+    for (auto& item : work)
+    {
+        ObjectGuid playerGuid(item.playerGuidRaw);
+        ObjectGuid creatureGuid(item.creatureGuidRaw);
+
+        Player* player = ObjectAccessor::FindPlayer(playerGuid);
+        if (!player)
+            continue;
+
+        Creature* creature = ObjectAccessor::GetCreatureOrPetOrVehicle(*player, creatureGuid);
+        if (!creature)
+            continue;
+
+        // Basic validation: creature not a pet and alive
+        if (creature->IsPet())
+            continue;
+        if (creature->isDead())
+            continue;
+
+        // Distance check
+        if (creature->GetDistance(player) > g_NpcDialogue_MaxDistance)
+            continue;
+
+        // If item requested a player notification instead of NPC speech
+        if (item.notifyPlayer)
+        {
+            player->SendSystemMessage(item.notifyMessage);
+            // clear pending state
+            {
+                std::lock_guard<std::mutex> plk(s_NpcPendingMutex);
+                s_NpcPendingRequest.erase(item.playerGuidRaw);
+                s_NpcLastRequestTime[item.playerGuidRaw] = static_cast<uint64_t>(time(nullptr));
+            }
+            continue;
+        }
+
+        // Truncate response to configured max
+        std::string resp = item.response;
+        if (resp.size() > g_NpcDialogue_MaxResponseCharacters)
+            resp.resize(g_NpcDialogue_MaxResponseCharacters);
+
+        // On failure, notify player and clear pending
+        if (!item.success)
+        {
+            player->SendSystemMessage("NPC dialogue failed or timed out. Please try again later.");
+            std::lock_guard<std::mutex> plk(s_NpcPendingMutex);
+            s_NpcPendingRequest.erase(item.playerGuidRaw);
+            s_NpcLastRequestTime[item.playerGuidRaw] = static_cast<uint64_t>(time(nullptr));
+            continue;
+        }
+
+        // Make creature speak on main thread
+        LOG_INFO("server.loading", "[OllamaChat][NPC Dialogue] Calling Creature::Say");
+        creature->Say(resp, LANG_UNIVERSAL, player);
+
+        // Update conversation history (bounded)
+        {
+            std::lock_guard<std::mutex> lock(g_ConversationHistoryMutex);
+            auto& hist = g_BotConversationHistory[item.creatureGuidRaw][item.playerGuidRaw];
+            hist.push_back({"", resp});
+            while (hist.size() > g_NpcDialogue_MemoryTurns)
+                hist.pop_front();
+        }
+
+        // clear pending state and set cooldown time
+        {
+            std::lock_guard<std::mutex> plk(s_NpcPendingMutex);
+            s_NpcPendingRequest.erase(item.playerGuidRaw);
+            s_NpcLastRequestTime[item.playerGuidRaw] = static_cast<uint64_t>(time(nullptr));
+        }
     }
 }

@@ -4,6 +4,7 @@
 #include "mod-ollama-chat_events.h"
 #include "mod-ollama-chat_command.h"
 #include "mod-ollama-chat_rag.h"
+#include "mod-ollama-chat_npc.h"
 #include "Log.h"
 
 void Addmod_ollama_chatScripts()
@@ -12,6 +13,7 @@ void Addmod_ollama_chatScripts()
     new OllamaChatConfigWorldScript();
     new PlayerBotChatHandler();
     new OllamaBotRandomChatter();
+    new NpcDialogueHandler();
 
     LOG_INFO("server.loading", "[Ollama Chat] Registering mod-ollama-chat events.");
     new ChatOnKill();
