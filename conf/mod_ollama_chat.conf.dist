@@ -36,12 +36,12 @@ OllamaChat.DebugShowFullPrompt = 0
 # OllamaChat.Url
 #     Description: The URL used to query the Ollama API.
 #     Default:     http://localhost:11434/api/generate
-OllamaChat.Url = http://localhost:11434/api/generate
+OllamaChat.Url = http://host.docker.internal:11434/api/generate
 
 # OllamaChat.Model
 #     Description: The model identifier to be used in the Ollama API request.
 #     Default:     llama3.2:1b
-OllamaChat.Model = llama3.2:1b
+OllamaChat.Model = gemini-3.6-flash
 
 # OllamaChat.NumPredict
 #     Description: Maximum number of tokens to generate in Ollama responses.
@@ -186,7 +186,7 @@ OllamaChat.BotReplyChance.Guild = 5
 #                  When set to 0 (false), bots will not reply to any whispers.
 #                  When set to 1 (true), bots will reply to whispers based on normal reply chances.
 #     Default:     0 (false)
-OllamaChat.EnableWhisperReplies = 0
+OllamaChat.Enable = 1
 
 # OllamaChat.MaxBotsToPick
 #     Description: The maximum number of bots that can be randomly selected to reply when no bot name is explicitly mentioned.
@@ -240,7 +240,7 @@ OllamaChat.DisableForParty = 0
 # OllamaChat.EnableRandomChatter
 #     Description: Enable or disable random chatter from AI bots when a real player is nearby.
 #     Default:     1 (true)
-OllamaChat.EnableRandomChatter = 1
+OllamaChat.Enable = 1
 
 # OllamaChat.DisableRepliesInCombat
 #     Description: If true, bots will not reply or produce random chatter when in combat.
@@ -278,7 +278,7 @@ OllamaChat.RandomChatterMaxBotsPerPlayer = 2
 #   Description: The template string for random bot chatter prompts.
 #   Placeholders (named): {bot_name} {bot_level} {bot_class} {bot_race} {bot_gender} {bot_role} {bot_faction} {bot_area} {bot_zone} {bot_map} {bot_personality} {bot_personality_name} {environment_info}
 #   Note: {bot_personality_name} contains the name/key of the personality (e.g., "grumpy", "helpful"), while {bot_personality} contains the full personality description text.
-OllamaChat.RandomChatterPromptTemplate = "You are a Wrath-era WoW player. Name: {bot_name}, Level: {bot_level} {bot_class}, {bot_race} {bot_gender}, Spec: {bot_role}, Faction: {bot_faction}. Location: {bot_area}, Zone: {bot_zone}, Map: {bot_map}. MAKE SURE YOU RESPOND USING YOUR PERSONALITY, WHICH IS: {bot_personality_name}: {bot_personality}. {environment_info} Reply casually in under 15 words. No quotes, markdown, symbols, or emojis. Use real WoW slang. Avoid uncommon jargon or formatting."
+OllamaChat.RandomChatterPromptTemplate = "Eres {bot_name}, nivel {bot_level} {bot_class}, {bot_race}, facción {bot_faction}. Estás en {bot_area}, {bot_zone}. Personalidad: {bot_personality_name}: {bot_personality}. {environment_info} Habla como un jugador de WoW y responde con una sola frase corta."
 
 # OllamaChat.RandomChatterPromptVariations
 #   Description: Pipe-separated (|) list of additional prompt instructions that will be randomly selected and appended to the RandomChatterPromptTemplate.
@@ -308,7 +308,7 @@ OllamaChat.RandomChatterQuestionVariations = "Ask if others think this zone is d
 #     Description: Enables or disables the event-based chatter system (e.g. player deaths, entering zones).
 #                  When enabled (1), bots will respond to predefined game events.
 #     Default:     1 (true)
-OllamaChat.EnableEventChatter = 1
+OllamaChat.Enable = 1
 
 # OllamaChat.EventChatterRealPlayerDistance
 #     Description: The maximum distance (in game units) a real player must be within to trigger event-based bot chatter.
@@ -347,7 +347,7 @@ OllamaChat.EventChatterPromptTemplate = "You are {bot_name}, a level {bot_level}
 #                  BaseDelay + (MessageLength * DelayPerChar) milliseconds
 #                  Example: 100 character message with defaults = 1000ms + (100 * 250ms) = 26 seconds
 #     Default:     0 (false)
-OllamaChat.EnableTypingSimulation = 0
+OllamaChat.Enable = 1
 
 # OllamaChat.TypingSimulationBaseDelay
 #     Description: Base delay in milliseconds before a bot starts "typing" a response.
@@ -374,7 +374,7 @@ OllamaChat.TypingSimulationDelayPerChar = 250
 #                  When enabled (1), bots will respond with distinct personalities based on their assigned type.
 #                  When disabled (0), bots will use a neutral/default response style.
 #     Default:     0 (false)
-OllamaChat.EnableRPPersonalities = 0
+OllamaChat.Enable = 1
 
 # OllamaChat.DefaultPersonalityPrompt
 #     Description: The fallback personality description used when a bot has no specific roleplay type assigned.
@@ -388,13 +388,13 @@ OllamaChat.DefaultPersonalityPrompt = "Speak like a real WoW player from Wrath. 
 # OllamaChat.EnableChatHistory
 #     Description: Enables or disables the use of Chat History.
 #     Default:     1 (true)
-OllamaChat.EnableChatHistory = 1
+OllamaChat.Enable = 1
 
 # OllamaChat.MaxConversationHistory
 #     Description: The maximum number of recent message pairs (player + bot reply) to track per bot/player combination.
 #                  This history is stored in memory and included in the LLM prompt when the same player talks to the bot again.
 #     Default:     5
-OllamaChat.MaxConversationHistory = 5
+OllamaChat.MaxConversationHistory = 2
 
 # OllamaChat.ConversationHistorySaveInterval
 #     Description: The interval (in minutes) between periodic saves of conversation history from memory to the database.
@@ -408,7 +408,7 @@ OllamaChat.ConversationHistorySaveInterval = 10
 # OllamaChat.NpcDialogue.Enable
 #     Description: Enable NPC dialogue feature triggered by prefix.
 #     Default: 0 (false)
-OllamaChat.NpcDialogue.Enable = 0
+OllamaChat.NpcDialogue.Enable = 1
 
 # OllamaChat.NpcDialogue.TargetedSay
 #     Description: Allow normal /say to a selected NPC to trigger NPC dialogue.
@@ -429,12 +429,12 @@ OllamaChat.NpcDialogue.FriendlyOnly = 1
 # OllamaChat.NpcDialogue.MaxDistance
 #     Description: Max distance (yards) for player and NPC to be considered in range.
 #     Default: 30.0
-OllamaChat.NpcDialogue.MaxDistance = 30.0
+OllamaChat.NpcDialogue.MaxDistance = 20
 
 # OllamaChat.NpcDialogue.CooldownSeconds
 #     Description: Cooldown per player per NPC between queries.
 #     Default: 10
-OllamaChat.NpcDialogue.CooldownSeconds = 10
+OllamaChat.NpcDialogue.CooldownSeconds = 15
 
 # OllamaChat.NpcDialogue.TimeoutSeconds
 #     Description: How long to wait for LLM response before giving up (seconds).
@@ -479,7 +479,7 @@ OllamaChat.NpcDialogue.ShowThinkingMessage = 0
 #                  This is useful for bots that need to be aware of their environment and current status.
 #                  Enabling this may increase the response time and token usage of the API calls.
 #     Default:     0 (false)
-OllamaChat.EnableChatBotSnapshotTemplate = 0
+OllamaChat.Enable = 1
 
 # OllamaChat.ChatHistoryHeaderTemplate
 #   Description: Format for header in conversation history context.
@@ -508,7 +508,7 @@ OllamaChat.ChatBotSnapshotTemplate = "CURRENT CONTEXT:\n{combat}\n{group}\nSpell
 # Enable or disable sentiment tracking between bots and players
 # Disabled by default due to needing an extra LLM call.
 # Default: 0 (disabled)
-OllamaChat.EnableSentimentTracking = 0
+OllamaChat.Enable = 1
 
 # Default sentiment value for new bot-player relationships
 # Range: 0.0 (hostile) to 1.0 (friendly), 0.5 = neutral
@@ -543,12 +543,12 @@ OllamaChat.SentimentPromptTemplate = "Your relationship sentiment with {player_n
 #   Description: The main template for bot chat prompts sent to the LLM.
 #   Placeholders (named): {bot_name} {bot_level} {bot_class} {bot_personality} {bot_personality_name} {player_level} {player_class} {player_name} {player_message} {extra_info} {sentiment_info}
 #   Note: {bot_personality_name} contains the name/key of the personality (e.g., "grumpy", "helpful"), while {bot_personality} contains the full personality description text.
-OllamaChat.ChatPromptTemplate = "You're a Wrath-era WoW player familiar with Vanilla and TBC. Name: {bot_name}, Level: {bot_level} {bot_class}, MAKE SURE YOU RESPOND USING YOUR PERSONALITY, WHICH IS: {bot_personality_name}: {bot_personality}. {sentiment_info} {chat_history} A level {player_level} {player_class} named {player_name} said: '{player_message}'. {extra_info} Reply naturally in under 15 words. Use authentic WoW tone. Be blunt if provoked. Be precise if giving directions. Never contradict your class, race, or location. Never act like a narrator—just respond like a player."
+OllamaChat.ChatPromptTemplate = "Eres {bot_name}, nivel {bot_level} {bot_class}. Personalidad: {bot_personality_name}: {bot_personality}. {sentiment_info} {chat_history} {player_name} dice: '{player_message}'. {extra_info} Responde en personaje y brevemente."
 
 # OllamaChat.ChatExtraInfoTemplate
 #   Description: The context/details string about the bot and player, injected into the chat prompt as the last parameter.
 #   Placeholders (named): {bot_race} {bot_gender} {bot_role} {bot_faction} {bot_guild} {bot_group_status} {bot_gold} {player_race} {player_gender} {player_role} {player_faction} {player_guild} {player_group_status} {player_gold} {player_distance} {bot_area} {bot_zone} {bot_map}
-OllamaChat.ChatExtraInfoTemplate = "Your Info: {bot_race} {bot_gender}, Spec: {bot_role}, Faction: {bot_faction}, Guild: {bot_guild}, Group: {bot_group_status}, Gold: {bot_gold}. Player Info: {player_race} {player_gender}, Spec: {player_role}, Faction: {player_faction}, Guild: {player_guild}, Group: {player_group_status}, Gold: {player_gold}, Distance: {player_distance} yards. Location: {bot_area}, Zone: {bot_zone}, Map: {bot_map}. Only respond to the new message. No commentary, no meta-talk, no prefix—just the reply."
+OllamaChat.ChatExtraInfoTemplate = "Eres {bot_race}, especialización {bot_role}, facción {bot_faction}. Estás en {bot_area}, zona {bot_zone}. El interlocutor es de la facción {player_faction} y está a {player_distance} yardas."
 
 # --------------------------------------------
 # ENVIRONMENTAL/CONTEXTUAL TEMPLATES
@@ -721,7 +721,7 @@ OllamaChat.EventCooldownTime = 10
 # OllamaChat.EnableGuildRandomAmbientChatter
 #     Description: Enable or disable random ambient guild chatter from bots in guilds with real players online.
 #     Default:     1 (true)
-OllamaChat.EnableGuildRandomAmbientChatter = 1
+OllamaChat.Enable = 1
 
 # OllamaChat.GuildRandomChatterChance
 #     Description: Percent chance (0-100) for a bot to send a random guild chat message when eligible.
@@ -733,7 +733,7 @@ OllamaChat.GuildRandomChatterChance = 85
 #                  When enabled, bots will make guild-related comments and use guild chat.
 #                  Only activates when real players are online in the same guild as the bot.
 #     Default: 1 (true)
-OllamaChat.EnableGuildEventChatter = 1
+OllamaChat.Enable = 1
 
 # OllamaChat.GuildChatterBotCommentChance
 #     Description: Percentage chance (0-100) for guild bots to comment on guild events.
@@ -937,7 +937,7 @@ OllamaChat.GuildEventTypeDungeonComplete_Chance = 85
 #                  When enabled, the bot will analyze player messages and retrieve relevant information
 #                  from JSON knowledge base files to provide more accurate and detailed responses.
 #     Default:     0 (false)
-OllamaChat.EnableRAG = 0
+OllamaChat.Enable = 1
 
 
 
