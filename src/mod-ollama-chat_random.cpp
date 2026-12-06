@@ -1,3 +1,4 @@
+#include "SpellHistory.h"
 #include "mod-ollama-chat_random.h"
 #include "mod-ollama-chat_config.h"
 #include "mod-ollama-chat_handler.h"
@@ -226,7 +227,7 @@ void OllamaBotRandomChatter::HandleRandomChatter()
                         continue;
                     if (spellInfo->SpellFamilyName == SPELLFAMILY_GENERIC)
                         continue;
-                    if (bot->HasSpellCooldown(spellId))
+                    if (bot->GetSpellHistory()->HasCooldown(spellId))
                         continue;
 
                     std::string effectText;
